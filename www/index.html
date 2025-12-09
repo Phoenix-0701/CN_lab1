@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WeApRous Messenger</title>
+<style>
+:root {
+    --primary: #007bff;
+    --secondary: #00b4d8;
+    --bg: #f4f7fb;
+    --text-dark: #222;
+    --text-light: #555;
+    --card-bg: #fff;
+    --radius: 14px;
+    --shadow: 0 4px 25px rgba(0, 0, 0, 0.08);
+}
+body {
+    margin: 0;
+    background: var(--bg);
+    font-family: "Segoe UI", Roboto, sans-serif;
+    color: var(--text-dark);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+}
+header {
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    color: white;
+    padding: 1rem 1.5rem;
+    font-size: 1.4rem;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: var(--shadow);
+}
+header button {
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 8px 12px;
+    border-radius: 6px;
+    transition: 0.2s;
+}
+header button:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+#errorBox {
+    background-color: #ffe8e8;
+    color: #b00020;
+    padding: 10px 15px;
+    font-size: 0.95rem;
+    border-bottom: 2px solid #ffb3b3;
+    display: none;
+    text-align: center;
+}
+main {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+    padding: 15px;
+    gap: 15px;
+}
+.sidebar {
+    width: 280px;
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 15px 20px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+.profile {
+    background: #eef6ff;
+    border-radius: var(--radius);
+    padding: 10px;
+    text-align: left;
+    margin-bottom: 20px;
+    box-shadow: inset 0 0 6px rgba(0,0,0,0.05);
+}
+.profile h3 {
+    color: var(--primary);
+    margin-bottom: 8px;
+    border-left: 5px solid var(--primary);
+    padding-left: 8px;
+}
+.profile p {
+    margin: 6px 0;
+    color: var(--text-light);
+    font-size: 0.95rem;
+}
+.channels h3 {
+    color: var(--secondary);
+    margin-bottom: 10px;
+    border-left: 5px solid var(--secondary);
+    padding-left: 8px;
+}
+.channels ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.channels li {
+    padding: 8px 10px;
+    background: #f8faff;
+    margin-bottom: 6px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.channels li:hover {
+    background: #e6f0ff;
+}
+.content {
+    flex: 1;
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 20px 30px;
+    box-shadow: var(--shadow);
+    overflow-y: auto;
+}
+h2 {
+    color: var(--primary);
+    border-left: 6px solid var(--primary);
+    padding-left: 10px;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+table th, table td {
+    padding: 12px;
+    text-align: center;
+    border-bottom: 1px solid #eee;
+}
+table th {
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    color: white;
+}
+table tr:hover {
+    background-color: #f2f8ff;
+}
+.btn-connect {
+    background-color: var(--primary);
+    border: none;
+    color: white;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+.btn-connect:hover {
+    background-color: #0056b3;
+}
+.status {
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--text-light);
+    margin-top: 10px;
+}
+footer {
+    text-align: center;
+    color: #888;
+    font-size: 0.9rem;
+    padding: 10px;
+}
+@keyframes fadeRow {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+table tr { animation: fadeRow 0.25s ease; }
+
+/* ✅ Popup invite style */
+#invite-popup {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    background: white;
+    box-shadow: 0 4px 25px rgba(0, 0, 0, 0.2);
+    border-radius: 12px;
+    padding: 16px;
+    max-width: 300px;
+    z-index: 9999;
+    display: none;
+    animation: fadeIn 0.3s ease;
+}
+#invite-popup h4 {
+    margin: 0 0 8px;
+    color: var(--primary);
+}
+#invite-popup button {
+    margin: 8px 4px 0;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+#invite-popup .accept { background: var(--secondary); color: white; }
+#invite-popup .decline { background: #ccc; }
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+<header>
+    <span>💬 WeApRous Messenger</span>
+    <div style="display:flex;align-items:center;gap:15px;">
+        <button id="logout">Logout</button>
+    </div>
+</header>
+
+<div id="errorBox"></div> <!-- ✅ Thêm vùng hiển thị lỗi -->
+
+<main>
+    <div class="sidebar">
+        <div class="profile">
+            <h3>👤 My Profile</h3>
+            <p><b>Username:</b> <span id="my-username">Loading...</span></p>
+            <p><b>IP:</b> <span id="my-ip">-</span></p>
+            <p><b>Port:</b> <span id="my-port">-</span></p>
+        </div>
+
+        <div class="channels">
+            <h3># Channels</h3>
+            <ul id="channel-list"></ul>
+
+            <div style="margin-top:15px;">
+                <input type="text" id="newChannelName" placeholder="New channel name..." style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;">
+                <button style="margin-top:8px;width:100%;background:var(--secondary);color:white;border:none;padding:8px;border-radius:6px;cursor:pointer;" onclick="createChannel()">➕ Create Channel</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="content">
+        <h2>Active Peers</h2>
+        <table id="peers-table">
+            <thead><tr><th>Username</th><th>IP Address</th><th>Port</th><th>Action</th></tr></thead>
+            <tbody id="peers-body"><tr><td colspan="4">Loading...</td></tr></tbody>
+        </table>
+        <p id="status" class="status">Loading peers...</p>
+    </div>
+</main>
+
+<div id="invite-popup"></div>
+<footer>© 2025 WeApRous | Built with ❤️</footer>
+
+<script>
+const BASE_URL = window.location.origin;
+const peersBody = document.getElementById("peers-body");
+let lastPeerHTML = "";
+
+// ✅ Hiển thị lỗi ra frontend
+function showError(msg) {
+    const box = document.getElementById("errorBox");
+    box.textContent = msg;
+    box.style.display = "block";
+    setTimeout(() => (box.style.display = "none"), 5000);
+}
+
+// ✅ Hàm fetch có xử lý lỗi HTTP
+async function fetchWithError(url, options = {}) {
+    const res = await fetch(url, options);
+    let data = {};
+    try { data = await res.json(); } catch {}
+    if (!res.ok) {
+        const msg = data.error || `HTTP ${res.status}`;
+        showError(`⚠️ ${msg}`);
+        throw new Error(msg);
+    }
+    return data;
+}
+
+// ========================= COOKIE =========================
+function getCookie(name) {
+    const safeName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp('(?:^|; )' + safeName + '=([^;]*)');
+    const match = document.cookie.match(regex);
+    return match ? decodeURIComponent(match[1]) : null;
+}
+
+// ========================= PROFILE =========================
+async function loadProfile() {
+    const clientPort = getCookie("client_port");
+    let myIP = "-", myHttpPort = null, myP2PPort = null, myUsername = "(unknown)";
+    if (clientPort) {
+        try {
+            const res = await fetch(`http://127.0.0.1:${clientPort}/status`);
+            if (res.ok) {
+                const data = await res.json();
+                myIP = data.local_ip || myIP;
+                myHttpPort = Number(data.http_port) || Number(clientPort);
+                myP2PPort = myHttpPort + 1;
+            }
+        } catch (err) {
+            showError("⚠️ Không thể truy cập client local.");
+        }
+    }
+    try {
+        const peers = await fetchWithError(`${BASE_URL}/get-list`);
+        for (const [name, info] of Object.entries(peers)) {
+            if (info.ip === myIP && info.port === myP2PPort) myUsername = name;
+        }
+    } catch {}
+    document.getElementById("my-username").textContent = myUsername;
+    document.getElementById("my-ip").textContent = myIP;
+    document.getElementById("my-port").textContent = myHttpPort || "-";
+    return { myUsername, myIP, myP2PPort };
+}
+
+// ========================= PEERS =========================
+async function loadPeers() {
+    const profile = await loadProfile();
+    const { myUsername, myIP, myP2PPort } = profile;
+    try {
+        const peers = await fetchWithError(`${BASE_URL}/get-list`);
+        const names = Object.keys(peers);
+        let html = "";
+        if (names.length === 0) html = `<tr><td colspan="4">No active peers</td></tr>`;
+        else {
+            names.forEach(name => {
+                const { ip, port } = peers[name];
+                if ((name === myUsername) || (ip === myIP && port === myP2PPort)) return;
+                html += `<tr>
+                    <td>${name}</td><td>${ip}</td><td>${port}</td>
+                    <td><button class="btn-connect" onclick="connectToPeer('${encodeURIComponent(name)}','${ip}',${port})">💬 Chat</button></td>
+                </tr>`;
+            });
+            if (!html) html = `<tr><td colspan="4">No other peers</td></tr>`;
+        }
+        if (html !== lastPeerHTML) peersBody.innerHTML = html;
+        lastPeerHTML = html;
+        document.getElementById("status").textContent = `Updated at ${new Date().toLocaleTimeString()}`;
+    } catch {}
+}
+
+async function connectToPeer(nameEnc, ip, port) {
+    const username = decodeURIComponent(nameEnc);
+    const clientPort = getCookie("client_port");
+    if (!clientPort) return showError("⚠️ Vui lòng đăng nhập lại.");
+    try {
+        const res = await fetch(`http://127.0.0.1:${clientPort}/status`);
+        const data = await res.json();
+        const selfIP = data.local_ip, selfPort = data.http_port;
+        window.location.href = `http://${selfIP}:${selfPort}/chat.html#${encodeURIComponent(username)}|${ip}|${port}`;
+    } catch {
+        showError("⚠️ Không thể kết nối tới client local.");
+    }
+}
+
+// ========================= CHANNELS =========================
+async function createChannel() {
+    const name = document.getElementById("newChannelName").value.trim();
+    if (!name) return showError("Vui lòng nhập tên channel.");
+    try {
+        const data = await fetchWithError(`${BASE_URL}/create-channel`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ channel: name })
+        });
+        alert(`✅ Channel #${name} ${data.status === "exists" ? "đã tồn tại" : "được tạo thành công"}`);
+        await loadChannels();
+    } catch {}
+}
+
+async function loadChannels() {
+    try {
+        const channels = await fetchWithError(`${BASE_URL}/get-channels`);
+        const ul = document.getElementById("channel-list");
+        ul.innerHTML = "";
+        Object.keys(channels).forEach(ch => {
+            const li = document.createElement("li");
+            li.textContent = `# ${ch}`;
+            li.onclick = () => openChannel(ch);
+            ul.appendChild(li);
+        });
+    } catch {}
+}
+
+async function openChannel(name) {
+    const clientPort = getCookie("client_port");
+    if (!clientPort) return showError("⚠️ Vui lòng đăng nhập lại.");
+    try {
+        const res = await fetch(`http://127.0.0.1:${clientPort}/status`);
+        const data = await res.json();
+        const selfIP = data.local_ip, selfPort = data.http_port;
+        window.location.href = `http://${selfIP}:${selfPort}/channel_chat.html#${encodeURIComponent(name)}`;
+    } catch {
+        showError("⚠️ Không thể mở channel.");
+    }
+}
+
+// ========================= LOGOUT =========================
+document.getElementById("logout").onclick = () => {
+    const clientPort = getCookie("client_port");
+    if (clientPort) {
+        fetch(`http://127.0.0.1:${clientPort}/clear-session`, { method: "POST" }).catch(() => {});
+    }
+    window.location.href = "/logout";
+};
+
+// ========================= INIT =========================
+window.addEventListener("load", async () => {
+    try {
+        const channels = await fetchWithError(`${BASE_URL}/get-channels`);
+        if (!channels["general"]) {
+            await fetchWithError(`${BASE_URL}/create-channel`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ channel: "general" })
+            });
+        }
+    } catch {}
+    await loadProfile();
+    await loadPeers();
+    await loadChannels();
+    setInterval(loadPeers, 3000);
+    setInterval(loadChannels, 5000);
+    setInterval(checkInvites, 5000);
+});
+
+// ========================= INVITE SYSTEM (gốc giữ nguyên) =========================
+let knownChannels = new Set();
+let currentInvite = null;
+function escapeHtml(s) {
+    if (typeof s !== "string") return s;
+    return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+}
+async function checkInvites() {
+    const clientPort = getCookie("client_port");
+    if (!clientPort) return;
+    const popup = document.getElementById("invite-popup");
+    if (!popup) return;
+    try {
+        const res = await fetch(`${BASE_URL}/pending-invites`, { credentials: "include" });
+        if (!res.ok) return;
+        const invites = await res.json();
+        if (invites && invites.length > 0) {
+            const inv = invites[0];
+            popup.innerHTML = `
+                <h4>🎉 Channel Invite</h4>
+                <div>Bạn được <b>${escapeHtml(inv.owner)}</b> mời vào <b>#${escapeHtml(inv.channel)}</b></div>
+                <button class="accept" onclick="acceptInvite('${inv.channel}')">✅ Accept</button>
+                <button class="decline" onclick="declineInvite('${inv.channel}')">❌ Decline</button>
+            `;
+            popup.style.display = "block";
+            currentInvite = inv;
+        } else popup.style.display = "none";
+    } catch (err) {
+        console.warn("checkInvites failed:", err);
+    }
+}
+async function acceptInvite(chName) {
+    const clientPort = getCookie("client_port");
+    if (!clientPort) return showError("⚠️ Vui lòng đăng nhập lại.");
+    try {
+        await fetch(`http://127.0.0.1:${clientPort}/accept-invite`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ channel: chName })
+        });
+        await fetch(`http://127.0.0.1:${clientPort}/submit-info`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        showError(`✅ Đã tham gia #${chName}`);
+        document.getElementById("invite-popup").style.display = "none";
+        await loadChannels();
+    } catch { showError("⚠️ Không thể chấp nhận lời mời."); }
+}
+async function declineInvite(chName) {
+    const clientPort = getCookie("client_port");
+    if (!clientPort) return;
+    try {
+        await fetch(`http://127.0.0.1:${clientPort}/decline-invite`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ channel: chName })
+        });
+        showError(`❌ Đã từ chối lời mời vào #${chName}`);
+        document.getElementById("invite-popup").style.display = "none";
+    } catch {}
+}
+document.addEventListener("click", e => {
+    const popup = document.getElementById("invite-popup");
+    if (!popup || popup.style.display !== "block") return;
+    if (!popup.contains(e.target)) popup.style.display = "none";
+});
+setTimeout(checkInvites, 800);
+setInterval(checkInvites, 5000);
+</script>
+</body>
+</html>

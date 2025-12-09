@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>P2P Private Chat</title>
+  <style>
+    :root {
+      --primary: #007bff;
+      --secondary: #00b4d8;
+      --bg: #f1f5f9;
+      --msg-me: #007bff;
+      --msg-peer: #e5e7eb;
+      --text-dark: #222;
+      --radius: 16px;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      color: white;
+      padding: 1rem 1.5rem;
+      font-size: 1.2rem;
+      font-weight: 500;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    #chat-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+    }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scroll-behavior: smooth;
+    }
+
+    .msg {
+      max-width: 70%;
+      padding: 10px 15px;
+      border-radius: var(--radius);
+      line-height: 1.4;
+      word-wrap: break-word;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      font-size: 0.95rem;
+      animation: fadeIn 0.2s ease-in;
+      position: relative;
+    }
+
+    .msg .time {
+      font-size: 0.75rem;
+      opacity: 0.7;
+      display: block;
+      margin-top: 4px;
+      text-align: right;
+    }
+
+    .me {
+      background-color: var(--msg-me);
+      color: white;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+
+    .peer {
+      background-color: var(--msg-peer);
+      color: var(--text-dark);
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .date-sep {
+      text-align: center;
+      color: #666;
+      font-size: 0.8rem;
+      margin: 10px 0;
+      position: relative;
+    }
+
+    .date-sep::before, .date-sep::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: 35%;
+      height: 1px;
+      background: #ccc;
+    }
+
+    .date-sep::before { left: 0; }
+    .date-sep::after { right: 0; }
+
+    #input-bar {
+      display: flex;
+      padding: 10px;
+      background: white;
+      border-top: 1px solid #ddd;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #msg {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      border: 1px solid #ccc;
+      font-size: 1rem;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    #msg:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.2);
+    }
+
+    #send-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      padding: 10px 20px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: 0.2s;
+    }
+
+    #send-btn:hover {
+      background: #005ec9;
+    }
+
+    .back-btn {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: white;
+      border-radius: var(--radius);
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .back-btn:hover {
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-thumb {
+      background: #bbb;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <button class="back-btn" onclick="goBack()">← Back</button>
+    <span>💬 Chat with <span id="peer"></span></span>
+    <div></div>
+  </header>
+
+  <div id="chat-container">
+    <div id="messages"></div>
+
+    <div id="input-bar">
+      <input id="msg" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendMessage()">
+      <button id="send-btn" onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+<script>
+let targetUser = "";
+let targetIP = "";
+let targetPort = 0;
+let currentUser = "";
+let messagesCache = [];
+
+async function init() {
+  // Parse hash từ URL: username|ip|port
+  const hash = window.location.hash.substring(1);
+  if (hash) {
+    const [user, ip, port] = decodeURIComponent(hash).split("|");
+    targetUser = user;
+    targetIP = ip;
+    targetPort = parseInt(port);
+    document.getElementById("peer").textContent = user;
+  }
+
+  // Lấy username hiện tại
+  try {
+    const st = await fetch("/status");
+    const stData = await st.json();
+    currentUser = stData.username || "me";
+  } catch {
+    currentUser = "me";
+  }
+
+  await loadMessages(true);
+  setInterval(loadMessages, 2000); // đồng bộ nhẹ mỗi 2s
+}
+
+async function sendMessage() {
+  const input = document.getElementById("msg");
+  const msg = input.value.trim();
+  if (!msg) return;
+  input.value = "";
+
+  // ✅ Cập nhật UI ngay lập tức
+  const tempMsg = {
+    sender: currentUser,
+    receiver: targetUser,
+    content: msg,
+    timestamp: new Date().toISOString(),
+  };
+  appendMessage(tempMsg, true);
+  messagesCache.push(tempMsg);
+
+  // Gửi thật
+  try {
+    const res = await fetch("/send-peer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ip: targetIP,
+        port: targetPort,
+        message: msg,
+      }),
+    });
+    const data = await res.json();
+    if (data.status !== "sent") {
+      appendMessage({ content: "⚠️ Failed to send", timestamp: new Date() }, false);
+    }
+  } catch (err) {
+    appendMessage({ content: "⚠️ Connection error", timestamp: new Date() }, false);
+  }
+}
+
+async function loadMessages(force = false) {
+  try {
+    const res = await fetch("/messages?channel=_direct");
+    if (!res.ok) return;
+    const data = await res.json();
+
+    // Lọc tin nhắn giữa 2 người
+    const relevant = data.filter(
+      (m) =>
+        (m.sender === currentUser && m.receiver === targetUser) ||
+        (m.sender === targetUser && m.receiver === currentUser)
+    );
+
+    // Chỉ thêm tin mới, không xóa UI
+    if (!force && relevant.length === messagesCache.length) return;
+    const newMsgs = relevant.slice(messagesCache.length);
+    messagesCache = relevant;
+
+    for (const msg of newMsgs) {
+      appendMessage(msg, msg.sender === currentUser);
+    }
+  } catch (err) {
+    console.warn("⚠️ loadMessages failed:", err);
+  }
+}
+
+function appendMessage(msgObj, fromMe = false) {
+  const { content, timestamp } = msgObj;
+  const msgDiv = document.createElement("div");
+  msgDiv.className = "msg " + (fromMe ? "me" : "peer");
+  msgDiv.innerHTML = `${content}<span class="time">${formatTime(timestamp)}</span>`;
+
+  const container = document.getElementById("messages");
+  container.appendChild(msgDiv);
+  container.scrollTop = container.scrollHeight;
+}
+
+function addDateSeparator(dateStr) {
+  const sep = document.createElement("div");
+  sep.className = "date-sep";
+  sep.textContent = dateStr;
+  document.getElementById("messages").appendChild(sep);
+}
+
+function formatTime(iso) {
+  const d = new Date(iso);
+  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+async function goBack() {
+  try {
+    const res = await fetch("/status");
+    const data = await res.json();
+    if (data && data.tracker) {
+      let trackerURL = data.tracker.trim();
+      if (!/^https?:\/\//i.test(trackerURL)) trackerURL = "http://" + trackerURL;
+      trackerURL = trackerURL.replace(/\/(submit-info|get-list|register|index\.html)?$/i, "");
+      window.location.href = trackerURL + "/index.html";
+    } else {
+      alert("⚠️ Cannot determine tracker URL.");
+    }
+  } catch {
+    alert("⚠️ Failed to connect to tracker.");
+  }
+}
+
+init();
+</script>
+
+</body>
+</html>

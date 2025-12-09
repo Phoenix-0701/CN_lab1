@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title># Channel Chat</title>
+<style>
+:root {
+    --primary: #007bff;
+    --secondary: #00b4d8;
+    --bg: #eef3fa;
+    --card-bg: #ffffff;
+    --text-dark: #1e1e2f;
+    --text-light: #666;
+    --shadow: 0 4px 20px rgba(22, 1, 1, 0.1);
+    --radius: 14px;
+}
+body {
+    margin: 0;
+    background: var(--bg);
+    font-family: "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: row;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* Sidebar hiển thị member */
+#sidebar {
+    width: 240px;
+    background: var(--card-bg);
+    border-right: 1px solid #ddd;
+    box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+#sidebar h2 {
+    margin: 0;
+    padding: 14px;
+    text-align: center;
+    font-size: 1.05rem;
+    color: var(--primary);
+    border-bottom: 1px solid #eee;
+}
+.member {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    gap: 10px;
+    cursor: default;
+    transition: background 0.2s;
+}
+.member:hover { background: #f4faff; }
+.status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #bbb;
+}
+.status-dot.online { background: #28a745; }
+.status-dot.offline { background: #ccc; }
+
+#main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+header {
+    background: linear-gradient(90deg,var(--primary),var(--secondary));
+    color: #fff;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow);
+    flex-shrink: 0;
+}
+header h1 { font-size: 1.1rem; margin: 0; }
+.actions button {
+    background: rgba(255,255,255,0.15);
+    border: none;
+    color: #fff;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.actions button:hover { background: rgba(255,255,255,0.3); }
+
+#chat-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    gap: 12px;
+    overflow: hidden;
+}
+#messages {
+    flex: 1;
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 16px;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+    display: flex;
+    flex-direction: column;
+}
+#send-area {
+    flex-shrink: 0;
+    display: flex;
+    gap: 10px;
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 10px 12px;
+    position: sticky;
+    bottom: 0;
+}
+.msg {
+    margin-bottom: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    max-width: 70%;
+    word-break: break-word;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    animation: fadeIn 0.25s ease;
+}
+.msg.me { background: #d1ecff; align-self: flex-end; }
+.msg.other { background: #f1f3f5; align-self: flex-start; }
+.msg b { color: var(--primary); }
+.msg small { display:block; color:var(--text-light); font-size:0.8rem; margin-top:4px; }
+
+#message {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 1rem;
+    padding: 10px;
+    border-radius: 8px;
+    background: #f9f9f9;
+}
+#message:focus { background: #fff; }
+button.send {
+    background: var(--secondary);
+    color: #fff;
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 18px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: background 0.2s;
+}
+button.send:hover { background: #0096c7; }
+
+.warning {
+    text-align: center;
+    color: var(--text-light);
+    margin-top: 30px;
+    font-size: 1.05rem;
+}
+
+/* 🔔 Error box */
+#errorBox {
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #ffdddd;
+    color: #a10000;
+    padding: 10px 18px;
+    border-radius: 10px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+    display: none;
+    z-index: 9999;
+    font-weight: 500;
+}
+
+#invite-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+#invite-box {
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+    width: 90%;
+    max-width: 420px;
+}
+#invite-list button {
+    display:block;
+    width:100%;
+    margin-bottom:8px;
+    padding:10px;
+    background:#f1f3f5;
+    border:none;
+    border-radius:6px;
+    text-align:left;
+    cursor:pointer;
+    transition:background 0.2s;
+}
+#invite-list button:hover { background:#d1ecff; }
+
+/* 🔔 Invite popup — centered on top */
+#invite-popup {
+    position: fixed;
+    top: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 6px 25px rgba(0,0,0,0.2);
+    padding: 18px 24px;
+    z-index: 9999;
+    display: none;
+    text-align: center;
+    animation: slideDown 0.3s ease;
+    min-width: 300px;
+}
+
+#invite-popup h3 {
+    margin: 0 0 10px 0;
+    color: var(--primary);
+    font-size: 1.1rem;
+}
+
+#invite-popup p {
+    margin: 0 0 14px 0;
+    color: var(--text-dark);
+    font-size: 0.95rem;
+}
+
+#invite-popup button {
+    margin: 0 6px;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+#invite-popup .accept-btn {
+    background: #28a745;
+    color: #fff;
+}
+#invite-popup .decline-btn {
+    background: #dc3545;
+    color: #fff;
+}
+
+@keyframes slideDown {
+    from { transform: translate(-50%, -15px); opacity: 0; }
+    to { transform: translate(-50%, 0); opacity: 1; }
+}
+@keyframes fadeIn { from {opacity:0;transform:translateY(6px);} to {opacity:1;transform:none;} }
+@media (max-width:600px){
+    #sidebar { display:none; }
+    header h1 { font-size:1rem; }
+    #send-area { flex-direction:column; }
+    button.send { width:100%; }
+}
+</style>
+</head>
+<body>
+
+<div id="errorBox"></div>
+
+<div id="sidebar">
+    <h2>Members</h2>
+    <div id="member-list" style="padding:10px;"></div>
+</div>
+
+<div id="main">
+<header>
+    <h1 id="channel-name"># Channel</h1>
+    <div class="actions">
+        <button id="inviteBtn" onclick="openInviteModal()">Invite</button>
+        <button onclick="leaveChannel()">Leave</button>
+        <button id="deleteBtn" onclick="deleteChannel()">Delete</button>
+        <button onclick="goBack()">Back</button>
+    </div>
+</header>
+
+<div id="chat-container">
+    <div id="messages"></div>
+    <div id="send-area">
+        <input id="message" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendMessage()">
+        <button class="send" onclick="sendMessage()">Send</button>
+    </div>
+</div>
+
+<div id="warning" class="warning" style="display:none;">
+    ⚠️ You are not a member of this channel.
+</div>
+</div>
+
+<div id="invite-modal">
+    <div id="invite-box">
+        <h2>Invite user to this channel</h2>
+        <div id="invite-list">Loading...</div>
+        <button onclick="closeInviteModal()" style="margin-top:10px;">Close</button>
+    </div>
+</div>
+
+<div id="invite-popup"></div>
+
+<script>
+function showError(msg){
+    const box=document.getElementById("errorBox");
+    box.innerText=msg;
+    box.style.display="block";
+    setTimeout(()=>{box.style.display="none";},5000);
+}
+async function fetchWithError(url,opt={}){
+    const r=await fetch(url,opt);
+    let data={};
+    try{data=await r.json();}catch{}
+    if(!r.ok){showError(`❌ ${data.error||"Error"} (${r.status})`);throw new Error(data.error||r.status);}
+    return data;
+}
+
+const channelName = decodeURIComponent(location.hash.slice(1) || "");
+document.getElementById("channel-name").textContent = `# ${channelName || "Channel"}`;
+const baseURL = window.location.origin;
+const messagesDiv = document.getElementById("messages");
+const warning = document.getElementById("warning");
+const popup = document.getElementById("invite-popup");
+let messagesCache = [];
+let checking = false;
+
+function safe(t){ return t.replace(/[<>]/g, c => ({ "<": "&lt;", ">": "&gt;" }[c])); }
+
+async function getUsername(){
+    try{
+        const res = await fetchWithError(`${baseURL}/status`);
+        return res.username || "me";
+    }catch{return "me";}
+}
+
+async function loadMembers(){
+    try{
+        const data = await fetchWithError(`${baseURL}/get-channels`);
+        const ch = data[channelName];
+        if(!ch) return;
+        const members = ch.members || [];
+        const peers = await fetchWithError(`${baseURL}/get-list`);
+        const list = document.getElementById("member-list");
+        list.innerHTML = "";
+        members.forEach(m=>{
+            const online = !!peers[m];
+            const item = document.createElement("div");
+            item.className = "member";
+            item.innerHTML = `<div class="status-dot ${online?'online':'offline'}"></div><span>${safe(m)}</span>`;
+            list.appendChild(item);
+        });
+    }catch(e){ showError("⚠️ Failed to load members"); }
+}
+
+async function checkPermission(){
+    try{
+        const data = await fetchWithError(`${baseURL}/get-channels`);
+        const me = await getUsername();
+        const ch = data[channelName];
+        if(!ch) return false;
+        const owner = ch.owner?.trim();
+        const members = (ch.members || []).map(x=>x.trim());
+        const isMember = owner===me || members.includes(me);
+        if(isMember){
+            warning.style.display="none";
+            document.getElementById("chat-container").style.display="flex";
+            if(owner!==me){ 
+                document.getElementById("inviteBtn").style.display="none";
+                document.getElementById("deleteBtn").style.display="none";
+            }
+        }else{
+            warning.style.display="block";
+            document.getElementById("chat-container").style.display="none";
+        }
+        return isMember;
+    }catch{return false;}
+}
+
+async function loadMessages(){
+    try{
+        const msgs = await fetchWithError(`${baseURL}/messages?channel=${encodeURIComponent(channelName)}`);
+        const me = await getUsername();
+        const unique = [];
+        const seen = new Set();
+        for(const m of msgs){
+            const key = `${m.sender}|${m.content}|${m.timestamp}`;
+            if(!seen.has(key)){
+                seen.add(key);
+                unique.push(m);
+            }
+        }
+        if(JSON.stringify(unique)===JSON.stringify(messagesCache)) return;
+        messagesCache=unique;
+        messagesDiv.innerHTML="";
+        unique.forEach(m=>{
+            const div=document.createElement("div");
+            div.className="msg "+(m.sender===me?"me":"other");
+            div.innerHTML=`<b>${safe(m.sender)}</b><div>${safe(m.content)}</div><small>${m.timestamp||""}</small>`;
+            messagesDiv.appendChild(div);
+        });
+        messagesDiv.scrollTop=messagesDiv.scrollHeight;
+    }catch{showError("⚠️ Failed to load messages");}
+}
+
+async function sendMessage(){
+    const box=document.getElementById("message");
+    const msg=box.value.trim();
+    if(!msg) return;
+    const me = await getUsername();
+    box.value="";
+    try{
+        await fetchWithError(`${baseURL}/broadcast-channel`,{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({channel:channelName,message:msg})
+        });
+    }catch{ showError("⚠️ Send failed"); }
+}
+
+async function openInviteModal(){
+    const modal=document.getElementById("invite-modal");
+    const list=document.getElementById("invite-list");
+    modal.style.display="flex"; list.innerHTML="Loading...";
+    try{
+        const users=await fetchWithError(`${baseURL}/get-list`);
+        const me=await getUsername();
+        let html="";
+        for(const u in users){ if(u===me) continue;
+            html+=`<button onclick="inviteUser('${u}')">Invite ${u}</button>`;
+        }
+        list.innerHTML=html||"<p>No users online</p>";
+    }catch{ list.innerHTML="Error loading users"; showError("⚠️ Cannot load user list"); }
+}
+
+async function inviteUser(username){
+    try{
+        const data=await fetchWithError(`${baseURL}/invite-to-channel`,{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({channel:channelName,username})
+        });
+        showError(data.status?`✅ Invited ${username}`:`⚠️ ${data.error||"Invite failed"}`);
+    }catch{ showError("⚠️ Invite error"); }
+    closeInviteModal();
+}
+
+function closeInviteModal(){ document.getElementById("invite-modal").style.display="none"; }
+
+async function checkInvites(){
+    if(checking) return;
+    checking=true;
+    try{
+        const invites=await fetchWithError(`${baseURL}/pending-invites`);
+        if(invites.length>0 && popup.style.display!=="block"){
+            const inv=invites[0];
+            popup.style.display="block";
+            popup.innerHTML=`<div><b>${safe(inv.owner)}</b> invited you to <b>#${safe(inv.channel)}</b></div>
+            <button id="acceptBtn" class="accept-btn" onclick="acceptInvite('${inv.channel}')">Accept</button>
+            <button class="decline-btn" onclick="declineInvite('${inv.channel}')">Decline</button>`;
+        }else if(invites.length===0){
+            popup.style.display="none";
+        }
+    }catch{showError("⚠️ Cannot check invites");}
+    checking=false;
+}
+
+async function acceptInvite(ch){
+    const btn=document.getElementById("acceptBtn");
+    if(btn) btn.disabled=true;
+    popup.style.display="none";
+    try{
+        await fetchWithError(`${baseURL}/accept-invite`,{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({channel:ch})
+        });
+        showError(`✅ Joined #${ch}`);
+        location.reload();
+    }catch{showError("⚠️ Failed to accept invite");}
+}
+
+async function declineInvite(ch){
+    popup.style.display="none";
+    try{
+        await fetchWithError(`${baseURL}/decline-invite`,{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({channel:ch})
+        });
+        showError(`❌ Declined #${ch}`);
+    }catch{}
+}
+
+async function leaveChannel(){
+    if(!confirm(`Leave #${channelName}?`)) return;
+    try{
+        await fetchWithError(`${baseURL}/leave-channel`,{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({channel:channelName})
+        });
+        goBack();
+    }catch{showError("⚠️ Cannot leave channel");}
+}
+
+async function deleteChannel(){
+    const btn=document.getElementById("deleteBtn");
+    if(!confirm(`Delete #${channelName}?`)) return;
+    if(btn){btn.disabled=true;btn.style.opacity="0.6";}
+    try{
+        const me=await getUsername();
+        const realChannel=decodeURIComponent(channelName).trim().replace(/^#/,"");
+        const match=document.cookie.match(/client_port=(\d+)/);
+        const clientPort=match?match[1]:null;
+        if(!clientPort){showError("⚠️ Missing client port");return;}
+        try{
+            const localResp=await fetch(`http://127.0.0.1:${clientPort}/delete-channel`,{
+                method:"POST",headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({channel:realChannel})
+            });
+            if(!localResp.ok)showError("⚠️ Local delete failed");
+        }catch(e){showError("⚠️ Cannot connect local client");}
+        const trackerResp=await fetchWithError(`${baseURL}/delete-channel`,{
+            method:"POST",headers:{"Content-Type":"application/json"},
+            credentials:"include",
+            body:JSON.stringify({channel:realChannel})
+        });
+        showError(`✅ Channel #${realChannel} deleted`);
+        goBack();
+    }catch(e){showError("⚠️ Cannot delete channel");}
+    finally{if(btn){btn.disabled=false;btn.style.opacity="";}}
+}
+
+function goBack(){window.history.back();}
+
+window.addEventListener("load",async()=>{
+    if(!channelName) return;
+    const ok=await checkPermission();
+    if(ok){
+        await loadMessages();
+        await loadMembers();
+        await checkInvites();
+        setInterval(loadMessages,800);
+        setInterval(checkInvites,2000);
+        setInterval(loadMembers,3000);
+    }
+});
+</script>
+</body>
+</html>

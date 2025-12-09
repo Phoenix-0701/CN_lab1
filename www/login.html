@@ -1,0 +1,29 @@
+<html>
+<head>
+  <title>Login - Peer Tracker</title>
+  <style>
+    body { font-family: Arial; background: #eef2f7; display: flex; justify-content: center; align-items: center; height: 100vh; }
+    form { background: white; padding: 25px 35px; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); width: 340px; }
+    h1 { text-align: center; color: #007bff; margin-bottom: 25px; }
+    label { font-weight: bold; margin-top: 12px; display: block; }
+    input { width: 100%; padding: 10px; margin-top: 5px; border-radius: 6px; border: 1px solid #ccc; }
+    input[type="submit"] { background: #007bff; color: white; border: none; cursor: pointer; margin-top: 18px; }
+    input[type="submit"]:hover { background: #0056b3; }
+  </style>
+</head>
+<body>
+  <form method="POST" action="/login">
+    <h1>Login</h1>
+    <label>Username:</label>
+    <input name="username" required />
+
+    <label>Password:</label>
+    <input name="password" type="password" required />
+
+    <label>Client Port:</label>
+    <input name="port" type="number" required placeholder="e.g. 6000" />
+
+    <input type="submit" value="Login" />
+  </form>
+</body>
+</html>
